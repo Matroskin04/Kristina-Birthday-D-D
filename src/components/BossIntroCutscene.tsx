@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Swords, Volume2 } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
@@ -7,11 +8,14 @@ interface Props {
   onEnterBattle: () => void;
 }
 
+const APPROACH_DURATION_MS = 15000;
+
 export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [step, setStep] = useState<'approach' | 'roar'>('approach');
   const [roarShake, setRoarShake] = useState(false);
   const [readyToFight, setReadyToFight] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(15);
   const timersRef = useRef<number[]>([]);
   const roarTriggeredRef = useRef(false);
 
@@ -34,26 +38,34 @@ export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
 
     const tReady = window.setTimeout(() => {
       setReadyToFight(true);
-    }, 1650);
+    }, 1500);
 
     timersRef.current.push(tShakeEnd, tReady);
   };
 
   useEffect(() => {
+    roarTriggeredRef.current = false;
     soundEngine.setMood('boss');
 
-    const tRoar = window.setTimeout(() => {
-      triggerRoar();
-    }, 15000);
-    timersRef.current.push(tRoar);
+    const startTime = Date.now();
+    const tickId = window.setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const remain = Math.max(0, Math.ceil((APPROACH_DURATION_MS - elapsed) / 1000));
+      setSecondsLeft(remain);
+      if (elapsed >= APPROACH_DURATION_MS) {
+        window.clearInterval(tickId);
+        triggerRoar();
+      }
+    }, 200);
 
     return () => {
+      window.clearInterval(tickId);
       timersRef.current.forEach((id) => window.clearTimeout(id));
       timersRef.current = [];
     };
   }, []);
 
-  // Roaring fullscreen Canvas fire tongues + 160 blazing flying embers!
+  // Roaring fullscreen Canvas fire tongues + 150 blazing flying embers
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -160,36 +172,48 @@ export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
     };
   }, []);
 
-  return (
+  const content = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.06 }}
-      transition={{ duration: 0.55 }}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-end overflow-hidden bg-black ${
+      exit={{ opacity: 0, scale: 1.04 }}
+      transition={{ duration: 0.45 }}
+      className={`fixed inset-0 z-[100] h-[100dvh] w-screen overflow-hidden bg-[#060409] ${
         roarShake ? 'animate-shake-heavy' : ''
       }`}
     >
-      {/* FULL-SCREEN BYKOBAKA ARTWORK WITH DRAMATIC ROAR ZOOM */}
-      <AnimatePresence>
-        {step === 'roar' && (
-          <motion.div
-            initial={{ scale: 1.38, opacity: 0, filter: 'brightness(0.25) contrast(1.4)' }}
-            animate={{ scale: [1.26, 1.04, 1.08], opacity: 1, filter: 'brightness(1) contrast(1.08)' }}
-            transition={{ duration: 3.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute inset-0 z-0"
-          >
-            <img
-              src="./art/boss-bykobaka.jpg"
-              alt="Исполинский Собык из Батуми"
-              className="h-full w-full object-cover object-center"
-            />
-            {/* Fiery red-orange edge vignette */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,transparent_28%,rgba(120,10,20,0.48)_72%,rgba(5,4,8,0.96)_100%)]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/55" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* BACKGROUND: Shadowy silhouette slowly creeping out of Batumi mist during 15s approach, then full blazing reveal! */}
+      {step === 'approach' ? (
+        <motion.div
+          initial={{ scale: 1.28, opacity: 0.14 }}
+          animate={{ scale: 1.12, opacity: 0.36 }}
+          transition={{ duration: 15, ease: 'linear' }}
+          className="pointer-events-none absolute inset-0 z-0"
+        >
+          <img
+            src="./art/boss-bykobaka.jpg"
+            alt=""
+            className="h-full w-full object-cover object-center blur-[6px] brightness-50 contrast-125"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(120,10,25,0.22)_0%,rgba(6,4,10,0.86)_65%,rgba(4,3,7,0.97)_100%)]" />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="roar-bg"
+          initial={{ scale: 1.38, opacity: 0.25, filter: 'brightness(0.3) contrast(1.4)' }}
+          animate={{ scale: [1.26, 1.04, 1.08], opacity: 1, filter: 'brightness(1) contrast(1.08)' }}
+          transition={{ duration: 3.2, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute inset-0 z-0"
+        >
+          <img
+            src="./art/boss-bykobaka.jpg"
+            alt="Исполинский Собык из Батуми"
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,transparent_28%,rgba(120,10,20,0.48)_72%,rgba(5,4,8,0.96)_100%)]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/55" />
+        </motion.div>
+      )}
 
       {/* Crimson shockwave flash right on the roar impact */}
       <AnimatePresence>
@@ -199,33 +223,32 @@ export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
             animate={{ opacity: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7 }}
-            className="pointer-events-none fixed inset-0 z-20 bg-[radial-gradient(circle,rgba(251,146,60,0.65),rgba(190,18,60,0.55),transparent_80%)]"
+            className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(circle,rgba(251,146,60,0.65),rgba(190,18,60,0.55),transparent_80%)]"
           />
         )}
       </AnimatePresence>
 
       {/* ROARING FIRE & BLAZING EMBERS CANVAS */}
-      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-10 h-full w-full" />
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10 h-full w-full" />
 
-      {/* OPENING APPROACH SUBTITLE (0.0s - 15.0s) */}
-      <AnimatePresence>
-        {step === 'approach' && (
+      {/* OPENING APPROACH SUBTITLE — ALWAYS DEAD-CENTER OF VIEWPORT FOR 15 SECONDS */}
+      {step === 'approach' && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6 text-center">
           <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
+            initial={{ opacity: 0.2, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1.04 }}
-            exit={{ opacity: 0, scale: 1.12 }}
-            transition={{ opacity: { duration: 1.1 }, scale: { duration: 15, ease: 'linear' } }}
-            className="relative z-30 my-auto flex flex-col items-center px-6 text-center"
+            transition={{ opacity: { duration: 0.6 }, scale: { duration: 15, ease: 'linear' } }}
+            className="flex max-w-2xl flex-col items-center"
           >
-            <p className="text-xs sm:text-sm font-bold tracking-[0.32em] text-[#fb7185] uppercase">
+            <p className="text-xs sm:text-sm font-bold tracking-[0.32em] text-[#fb7185] uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
               Земля содрогается под ногами…
             </p>
-            <h2 className="font-fantasy mt-3 text-3xl sm:text-5xl font-bold text-[#ffe4e6] drop-shadow-[0_0_24px_rgba(244,63,94,0.75)]">
+            <h2 className="font-fantasy mt-3 text-3xl sm:text-5xl font-bold text-[#ffe4e6] drop-shadow-[0_0_28px_rgba(244,63,94,0.85)]">
               Из тумана Батуми выходит КОШМАР…
             </h2>
 
-            {/* Subtle suspense tension bar over 15s */}
-            <div className="mt-7 h-1 w-48 sm:w-64 overflow-hidden rounded-full bg-white/10">
+            {/* Glowing 15s suspense tension bar */}
+            <div className="mt-7 h-1.5 w-52 sm:w-72 overflow-hidden rounded-full bg-white/15 shadow-inner">
               <motion.div
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
@@ -235,25 +258,29 @@ export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
               />
             </div>
 
+            <div className="mt-2.5 text-[11px] font-mono tracking-widest text-[#fda4af]/75">
+              {secondsLeft > 0 ? `Приближается… ${secondsLeft} с` : 'Вот он!'}
+            </div>
+
             <button
               type="button"
               onClick={triggerRoar}
-              className="mt-6 text-xs text-white/35 hover:text-[#fda4af] transition cursor-pointer"
+              className="mt-5 rounded-full border border-white/15 bg-black/45 px-4 py-1.5 text-xs text-white/60 hover:border-[#fb7185]/60 hover:text-[#ffe4e6] backdrop-blur-sm transition cursor-pointer"
             >
               Пропустить ожидание →
             </button>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* DARK-SOULS STYLE FULLSCREEN BOSS TITLE OVERLAY */}
-      <AnimatePresence>
-        {step === 'roar' && (
+      {step === 'roar' && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-end px-5 pb-10 sm:pb-14 text-center">
           <motion.div
             initial={{ opacity: 0, y: 34 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.15 }}
-            className="relative z-30 w-full max-w-3xl px-5 pb-10 sm:pb-14 text-center"
+            className="w-full max-w-3xl"
           >
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#fb7185]/65 bg-[#380915]/85 px-4 py-1 text-xs font-extrabold tracking-[0.26em] text-[#fda4af] uppercase shadow-[0_0_28px_rgba(244,63,94,0.55)] backdrop-blur-md">
               <Flame className="h-3.5 w-3.5 text-[#fb923c]" />
@@ -304,8 +331,11 @@ export const BossIntroCutscene: React.FC<Props> = ({ onEnterBattle }) => {
               </button>
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </motion.div>
   );
+
+  if (typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
 };

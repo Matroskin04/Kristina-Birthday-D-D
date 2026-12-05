@@ -582,8 +582,9 @@ class SoundEngine {
       step++;
     };
 
-    triggerStep();
+    // Register interval BEFORE running beat 0 so any SFX calling init() inside triggerStep() cannot recurse!
     this.loopTimer = window.setInterval(triggerStep, cfg.bpmMs);
+    triggerStep();
   }
 
   private getNoiseBuffer(): AudioBuffer | null {
@@ -1461,7 +1462,7 @@ class SoundEngine {
 
   /** Massive dark apocalyptic brass BWAAAM horn blast (Dark Souls / Hans Zimmer style) */
   public playDoomHorn(baseFreq = 73.42, durSec = 1.9, peakGain = 0.34) {
-    this.init();
+    if (!this.ctx) this.init();
     if (!this.ctx || !this.musicGain || !this.sfxGain || this.muted) return;
     const now = this.ctx.currentTime;
 
