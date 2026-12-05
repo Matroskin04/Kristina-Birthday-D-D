@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ScrollText, Volume2 } from 'lucide-react';
+import { Sparkles, ScrollText, Volume2, Headphones } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
 
 interface Props {
@@ -93,7 +93,7 @@ export const PrologueStage: React.FC<Props> = ({ onStart }) => {
           <span>Сломать печать и начать путь</span>
         </motion.button>
 
-        <div className="mt-4 flex items-center justify-center">
+        <div className="mt-4 flex flex-col items-center justify-center gap-2.5">
           <button
             type="button"
             onClick={handleEnableSoundNow}
@@ -110,6 +110,11 @@ export const PrologueStage: React.FC<Props> = ({ onStart }) => {
                 : 'Нажми здесь (или на экран), чтобы включить музыку прямо сейчас'}
             </span>
           </button>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#f4d284]/45 bg-[#241b0d]/85 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-[#fde68a] shadow-[0_0_18px_rgba(244,210,132,0.18)]">
+            <Headphones className="h-4 w-4 text-[#f4d284]" />
+            <span>Проходить в наушниках!</span>
+          </div>
         </div>
       </motion.div>
     </div>

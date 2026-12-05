@@ -248,7 +248,7 @@ export const BossBattleStage: React.FC<Props> = ({
           'Собык рычит «ГАВ-МУУУ!» и полосует гигантскими когтями! Но ты уверенно держишься — атакуй снова!'
         );
         setTurn(2);
-        setDiceStatus('Ход 2: Собык ранен! Выбери следующий приём!');
+        setDiceStatus('Собык ранен! Выбери следующий приём!');
         setBusy(false);
       } else {
         // Phase 2 Enrage!
@@ -271,7 +271,7 @@ export const BossBattleStage: React.FC<Props> = ({
           'Огненный рёв и удар рогами сбивают дыхание! Собык носится по арене с пугающей скоростью…'
         );
         setTurn(3);
-        setDiceStatus('⚠️ Ход 3: Собык в ярости! Попробуй поймать его критом!');
+        setDiceStatus('⚠️ Собык в ярости! Попробуй поймать его критом!');
         setBusy(false);
       }
       return;
@@ -332,7 +332,7 @@ export const BossBattleStage: React.FC<Props> = ({
         'После уклонения Собык сбивает тебя мощным тараном! Осталась последняя попытка — бей изо всех сил!'
       );
       setTurn(4);
-      setDiceStatus('⚠️ Ход 4: Последний шанс! Выложись на максимум!');
+      setDiceStatus('⚠️ Последний шанс! Выложись на максимум!');
       setBusy(false);
     } else {
       onUnlockAchievement('cursed_dice');
@@ -545,9 +545,9 @@ export const BossBattleStage: React.FC<Props> = ({
                     ? `Бафф: ${potionIngredients.map((p) => p.emoji).join(' ')}`
                     : 'Ур. 29'}
                 </span>
-                <span className="font-semibold text-[#f4d284]">
-                  {brotherOnField ? 'ФИНАЛ' : `Ход ${turn}/4`}
-                </span>
+                {brotherOnField && (
+                  <span className="font-semibold text-[#f4d284]">ФИНАЛ</span>
+                )}
               </div>
             </div>
 
