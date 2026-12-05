@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+.DS_Store
+Thumbs.db
+
+# Raw unoptimized source materials (web-optimized versions live in public/)
+materials/
+кристина/
+я/
+аудио-мое-не-справилась опять без меня.ogg
+видео-с-продолжением.mp4
+*.log
